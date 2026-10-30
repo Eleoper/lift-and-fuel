@@ -123,6 +123,7 @@ export function getDay(days: Record<string, Partial<Day>>, k: string): Day {
     bf: d.bf ?? null,
     bfSrc: d.bfSrc ?? null,
     photo: !!d.photo,
+    checks: d.checks ?? {},
   }
 }
 

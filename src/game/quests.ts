@@ -14,7 +14,8 @@ export function hasAny(d: Day): boolean {
     d.water > 0 ||
     d.sleep != null ||
     d.steps != null ||
-    d.waist != null
+    d.waist != null ||
+    Object.values(d.checks ?? {}).some(Boolean)
   )
 }
 
@@ -165,6 +166,15 @@ export function quests(d: Day, profile: Profile): QuestResult {
       done: d.waist != null,
       go: "progress",
     })
+  }
+
+  // Anything ticked off in the Today checklist counts, even without logged data.
+  for (const x of q) {
+    if (!x.done && d.checks?.[x.id]) {
+      x.done = true
+      x.manual = true
+      x.prog = `Checked off · ${x.prog}`
+    }
   }
 
   const core = q.filter((x) => !x.bonus)

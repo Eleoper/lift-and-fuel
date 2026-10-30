@@ -107,6 +107,8 @@ export interface Day {
   bf: number | null
   bfSrc: "scan" | "tape" | null
   photo: boolean
+  /** Quests ticked off by hand in the Today checklist, keyed by quest id. */
+  checks?: Record<string, boolean>
 }
 
 /* -------- Game rules -------- */
@@ -179,6 +181,8 @@ export interface Quest {
   done: boolean
   go?: string
   bonus?: boolean
+  /** Done because it was ticked off by hand, not from logged data. */
+  manual?: boolean
 }
 
 export interface QuestResult {

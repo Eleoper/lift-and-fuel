@@ -358,3 +358,13 @@ td.r,th.r{text-align:right}
 .laps{list-style:none;margin:2px 0 0;padding:0;max-height:140px;overflow:auto}
 .laps li{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;border-bottom:1px dashed var(--line)}
 .laps li:last-child{border-bottom:0}
+
+/* Today checklist */
+.checklist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:6px;margin-top:10px}
+.ck{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:10px 12px;min-height:48px;cursor:pointer;font:inherit;color:inherit;width:100%}
+.ck:hover:not(:disabled){border-color:var(--c)}
+.ck[aria-pressed=true] .check{background:var(--c);border-color:var(--c);color:var(--surface)}
+.ck[aria-pressed=true] .ck-name{color:var(--muted)}
+.ck:disabled{cursor:default}
+.ck-name{font-weight:600;min-width:0}
+.ck-tag{font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}

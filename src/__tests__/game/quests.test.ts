@@ -211,3 +211,28 @@ describe("targets", () => {
     expect(T.long).toBe(true)
   })
 })
+
+describe("checklist ticks", () => {
+  it("counts a ticked-off quest as done and marks it manual", () => {
+    const d = { ...emptyDay("2026-10-30"), checks: { protein: true, water: true } }
+    const r = quests(d, DEFAULT_PROFILE)
+    const p = r.q.find((x) => x.id === "protein")!
+    expect(p.done).toBe(true)
+    expect(p.manual).toBe(true)
+    expect(r.q.find((x) => x.id === "water")!.done).toBe(true)
+    expect(r.q.find((x) => x.id === "sleep")!.done).toBe(false)
+    expect(r.done).toBe(2)
+  })
+
+  it("leaves logged quests as not manual", () => {
+    const d = { ...emptyDay("2026-10-30"), water: 999, checks: { water: true } }
+    const w = quests(d, DEFAULT_PROFILE).q.find((x) => x.id === "water")!
+    expect(w.done).toBe(true)
+    expect(w.manual).toBeUndefined()
+  })
+
+  it("makes a day with only ticks count as active", () => {
+    expect(hasAny({ ...emptyDay("2026-10-30"), checks: { sleep: true } })).toBe(true)
+    expect(hasAny({ ...emptyDay("2026-10-30"), checks: {} })).toBe(false)
+  })
+})

@@ -16,6 +16,7 @@ import { ActionButtons } from "./ActionButtons"
 import { CharacterInfo } from "./CharacterInfo"
 import { Wardrobe } from "./Wardrobe"
 import { QuestGrid } from "./QuestGrid"
+import { TodayChecklist } from "./TodayChecklist"
 import { StreakLog } from "./StreakLog"
 import { Achievements } from "./Achievements"
 
@@ -156,6 +157,7 @@ export function QuestsTab() {
         <DialogBox state={dlg} />
         <ActionButtons say={say} />
       </div>
+      <TodayChecklist />
       <CharacterInfo />
       <Wardrobe />
       <QuestGrid />
