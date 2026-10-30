@@ -343,3 +343,18 @@ td.r,th.r{text-align:right}
   .bubble{max-width:72%;font-size:12.5px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Run and rest timers */
+.timers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin-top:12px}
+.timer{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.timer-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.timer .clock{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:40px;font-weight:600;line-height:1.1;color:var(--end)}
+.timer-btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.timer-btns .btn{min-height:40px}
+.rest-bar{height:6px;background:var(--track);border-radius:6px;overflow:hidden}
+.rest-bar > i{display:block;height:100%;background:var(--end);border-radius:6px;transition:width .25s linear}
+.rest-custom{display:flex;gap:6px}
+.rest-custom input{width:72px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 9px;height:40px}
+.laps{list-style:none;margin:2px 0 0;padding:0;max-height:140px;overflow:auto}
+.laps li{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.laps li:last-child{border-bottom:0}

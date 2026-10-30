@@ -82,6 +82,11 @@ export interface Run {
   km: number
   min: number
   rpe?: number | null
+  /** ISO start/end when the run was timed in the app. Used later to match Apple Health data. */
+  start?: string | null
+  end?: string | null
+  /** Lap splits in seconds, when laps were taken. */
+  laps?: number[]
 }
 
 export interface Day {

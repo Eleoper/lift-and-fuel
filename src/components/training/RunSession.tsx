@@ -4,6 +4,9 @@ import { useDay } from "../../store/derived"
 import { sessionOf } from "../../game/targets"
 import { uid, n, fmt, fromKm, toKm, paceStr, DU, sortedKeys } from "../../game/helpers"
 import { PROGRAM } from "../../constants"
+import { toMinutes, clock } from "../../lib/timer"
+import { RunTimer, type TimedRun } from "./RunTimer"
+import { RestTimer } from "./RestTimer"
 
 function easyHint(days: Record<string, Partial<import("../../types").Day>>, profile: import("../../types").Profile): string {
   const keys = sortedKeys(days)
@@ -39,6 +42,7 @@ export function RunSession() {
   const [dist, setDist] = useState("")
   const [min, setMin] = useState("")
   const [rpe, setRpe] = useState("")
+  const [timed, setTimed] = useState<TimedRun | null>(null)
 
   if (Pg.kind !== "run") return null
 
@@ -57,6 +61,7 @@ export function RunSession() {
       km,
       min: minN,
       rpe: Math.round(n(rpe)) || null,
+      ...(timed ? { start: timed.start, end: timed.end, laps: timed.laps } : {}),
     }
     saveDay(
       { ...day, runs: [...day.runs, run] },
@@ -65,11 +70,21 @@ export function RunSession() {
     setDist("")
     setMin("")
     setRpe("")
+    setTimed(null)
+  }
+
+  function handleTimed(t: TimedRun) {
+    setTimed(t)
+    setMin(String(Math.round(toMinutes(t.ms) * 100) / 100))
   }
 
   function deleteRun(id: string) {
     saveDay({ ...day, runs: day.runs.filter((r) => r.id !== id) })
   }
+
+  const picked = runPick != null && Pg.opts ? Pg.opts[runPick] : undefined
+  const restMatch = picked?.match(/(\d+)\s*s rest/)
+  const restHint = restMatch ? Number(restMatch[1]) : null
 
   const hint = ses === "easy"
     ? easyHint(days, profile)
@@ -104,6 +119,17 @@ export function RunSession() {
 
       {hint && <p className="note" style={{ marginTop: 4 }}>{hint}</p>}
 
+      <div className="timers">
+        <RunTimer onFinish={handleTimed} />
+        <RestTimer suggestSec={restHint} />
+      </div>
+
+      {timed && (
+        <p className="note" role="status" style={{ marginTop: 10 }}>
+          Timed {clock(timed.ms)}{timed.laps.length ? ` over ${timed.laps.length} laps` : ""}. Add the distance and log it.
+        </p>
+      )}
+
       <form className="row" onSubmit={handleSubmit} autoComplete="off" style={{ marginTop: 12 }}>
         <div className="field" style={{ flex: "1 1 100px" }}>
           <label>Distance ({du})</label>
@@ -111,7 +137,7 @@ export function RunSession() {
         </div>
         <div className="field" style={{ flex: "1 1 100px" }}>
           <label>Time (min)</label>
-          <input type="number" min="1" step="0.5" inputMode="decimal" value={min} onChange={(e) => setMin(e.target.value)} required />
+          <input type="number" min="0.1" step="any" inputMode="decimal" value={min} onChange={(e) => { setMin(e.target.value); setTimed(null) }} required />
         </div>
         <div className="field" style={{ flex: "0 1 96px" }}>
           <label>Effort 1&ndash;10</label>
