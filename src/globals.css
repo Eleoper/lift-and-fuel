@@ -368,3 +368,34 @@ td.r,th.r{text-align:right}
 .ck:disabled{cursor:default}
 .ck-name{font-weight:600;min-width:0}
 .ck-tag{font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* Calorie budget card */
+.budget-big{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.budget-num{font-family:var(--f-display);font-size:40px;font-weight:700;line-height:1;color:var(--kcal)}
+.budget-num.over{color:var(--warn)}
+.budget-bar{position:relative;height:12px;border-radius:6px;overflow:visible}
+.budget-bar > i{border-radius:6px}
+.pace-tick{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink,currentColor);opacity:.55;border-radius:1px}
+.budget-protein{display:flex;flex-direction:column;gap:4px}
+.budget-msgs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.bmsg{font-size:13.5px;line-height:1.4;padding:8px 10px;border-radius:8px;border-left:3px solid var(--line);background:var(--surface-2)}
+.bmsg.good{border-left-color:var(--fat)}
+.bmsg.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--surface))}
+.bmsg.info{border-left-color:var(--kcal)}
+.linkish{background:none;border:0;padding:0;color:var(--accent);font-weight:600;text-decoration:underline;cursor:pointer;font-size:inherit}
+
+/* Photo scan */
+.scan-photo{width:100%;max-height:260px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.scan-items{display:flex;flex-direction:column;gap:10px}
+.scan-item{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
+.scan-item-h{display:flex;gap:8px;align-items:center}
+.scan-name{flex:1;min-width:0;font-weight:700;font-size:15px;border:1px solid transparent;background:transparent;border-radius:6px;padding:4px 6px}
+.scan-name:focus{border-color:var(--accent);outline:none;background:var(--surface)}
+.scan-macros{flex-wrap:nowrap;gap:6px}
+.scan-macros .field{flex:1 1 0}
+.scan-macros .field input{padding:6px;height:34px}
+.conf-low{color:var(--warn);font-weight:600}
+.scan-total{padding-top:6px;border-top:1px solid var(--line)}
+.chips.portions{flex-wrap:nowrap;gap:4px}
+.chips.portions .chip{padding:4px 9px;flex:0 0 auto}
+.item .portion{font-size:12.5px}

@@ -62,6 +62,10 @@ export interface Food {
   f: number
   qty: number
   plan?: string
+  /** "photo" when the entry came from an AI photo scan. */
+  src?: "photo"
+  /** Portion the photo scan estimated, e.g. "about 150 g". */
+  portion?: string
 }
 
 export interface LiftSet {

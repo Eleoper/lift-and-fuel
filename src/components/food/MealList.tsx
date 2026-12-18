@@ -15,7 +15,7 @@ export function MealList() {
     return (
       <div className="box">
         <div className="empty">
-          Nothing logged for this day yet. Tap Log meal on your plan, or add a food above.
+          Nothing logged for this day yet. Snap a photo of your food, or add it above.
         </div>
       </div>
     )
@@ -42,6 +42,7 @@ export function MealList() {
                 <div className="item" key={x.id}>
                   <div className="name">
                     {x.name}
+                    {x.portion && <span className="muted portion"> &middot; {x.portion}</span>}
                     {q !== 1 && (
                       <span className="muted num"> &times; {fmt(q, 2)}</span>
                     )}

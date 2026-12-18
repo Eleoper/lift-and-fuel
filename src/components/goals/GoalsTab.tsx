@@ -2,6 +2,7 @@ import { DailyTargets } from "./DailyTargets"
 import { QuestSettings } from "./QuestSettings"
 import { StackEditor } from "./StackEditor"
 import { TdeeEstimator } from "./TdeeEstimator"
+import { AiSettings } from "./AiSettings"
 
 export function GoalsTab() {
   return (
@@ -10,6 +11,7 @@ export function GoalsTab() {
       <QuestSettings />
       <StackEditor />
       <TdeeEstimator />
+      <AiSettings />
     </>
   )
 }

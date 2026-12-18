@@ -6,7 +6,6 @@ import { MEALS } from "../../constants"
 
 export interface FoodFormHandle {
   fill(food: { name: string; meal?: string; kcal: number; p: number; c: number; f: number }): void
-  setDinnerExact(): void
 }
 
 export const FoodForm = forwardRef<FoodFormHandle>(function FoodForm(_, ref) {
@@ -35,12 +34,6 @@ export const FoodForm = forwardRef<FoodFormHandle>(function FoodForm(_, ref) {
       if (food.meal && (MEALS as readonly string[]).includes(food.meal)) setMeal(food.meal)
       qtyRef.current?.focus()
       qtyRef.current?.select()
-    },
-    setDinnerExact() {
-      setMeal("Dinner")
-      setName("Mom's dinner: ")
-      nameRef.current?.focus()
-      nameRef.current?.scrollIntoView({ block: "center", behavior: "smooth" })
     },
   }))
 

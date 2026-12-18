@@ -1,24 +1,24 @@
 import { useRef } from "react"
-import { MealPlan } from "./MealPlan"
+import { BudgetCard } from "./BudgetCard"
+import { PhotoScan } from "./PhotoScan"
 import { FoodForm, type FoodFormHandle } from "./FoodForm"
 import { QuickAdd } from "./QuickAdd"
 import { MealList } from "./MealList"
 
+type Fill = { name: string; meal?: string; kcal: number; p: number; c: number; f: number }
+
 export function FoodTab() {
   const formRef = useRef<FoodFormHandle>(null)
 
-  function handleQuickFill(food: { name: string; meal?: string; kcal: number; p: number; c: number; f: number }) {
+  function handleFill(food: Fill) {
     formRef.current?.fill(food)
-  }
-
-  function handleDinnerExact() {
-    formRef.current?.setDinnerExact()
   }
 
   return (
     <>
-      <MealPlan onDinnerExact={handleDinnerExact} />
-      <QuickAdd onFill={handleQuickFill} />
+      <BudgetCard onFill={handleFill} />
+      <PhotoScan />
+      <QuickAdd onFill={handleFill} />
       <FoodForm ref={formRef} />
       <MealList />
     </>

@@ -118,3 +118,11 @@ Sprites are drawn procedurally with `fillRect` on small canvases (40×48 for peo
   - Supplement doses stay within established upper limits (D3 ≤4,000 IU, zinc ≤25 mg, supplemental magnesium ≤350 mg, omega-3 EPA+DHA ≤3 g, caffeine ≤400 mg/day).
   - Never encourage aggressive deficits, punishing missed days, or anything that rewards under-eating.
   - Calorie quests reward landing in a range, not going lower.
+
+## Food tab: calorie tracker (Dec 2026)
+
+The fixed meal-plan checker was replaced with a calorie tracker. The old plan data in `src/constants/plan.ts` is kept for reference but no longer shown.
+
+- **Budget card** (`components/food/BudgetCard.tsx`, logic in `game/budget.ts`): calories left, a pace marker (7:00 → 21:00), protein bar, warnings and food ideas that fit what's left. Warnings follow the health guardrails: being over says "go back to normal tomorrow", never "eat less to make up"; being far under late in the day is a warning too.
+- **Photo scan** (`components/food/PhotoScan.tsx`, `lib/foodScan.ts`): the photo is shrunk to ≤1280 px and sent from the browser straight to the Anthropic Messages API with a forced `report_food` tool call. The user reviews and edits items and portions before logging. Logged entries get `src: "photo"` and `portion`.
+- **API key** (`components/goals/AiSettings.tsx`): the owner's own Anthropic key, stored only in `localStorage["liftfuel:ai"]`, never in the profile, day logs or exports. Photos are not stored.
