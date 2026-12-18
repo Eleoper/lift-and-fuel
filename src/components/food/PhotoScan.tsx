@@ -144,7 +144,7 @@ export function PhotoScan() {
 
       {!hasKey && (
         <div className="bmsg info">
-          Photo scan needs your own Anthropic API key.{" "}
+          Photo scan needs a free Google AI Studio API key.{" "}
           <button type="button" className="linkish" onClick={() => setTab("goals")}>
             Add it in Goals
           </button>

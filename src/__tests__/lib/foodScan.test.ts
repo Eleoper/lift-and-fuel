@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest"
-import { parseScan, scanTotals, scanFood, ScanError } from "../../lib/foodScan"
+import { parseScan, scanTotals, scanFood, parseJson, loadAi, AI_KEY, ScanError } from "../../lib/foodScan"
 
 describe("parseScan", () => {
   it("cleans and clamps the AI's items", () => {
@@ -29,33 +29,53 @@ describe("scanTotals", () => {
   })
 })
 
+describe("parseJson", () => {
+  it("reads plain or fenced JSON", () => {
+    expect(parseJson('{"a":1}')).toEqual({ a: 1 })
+    expect(parseJson('```json\n{"a":2}\n```')).toEqual({ a: 2 })
+    expect(() => parseJson("nope")).toThrow(ScanError)
+  })
+})
+
+describe("loadAi", () => {
+  it("drops an old Anthropic key and model", () => {
+    localStorage.setItem(AI_KEY, JSON.stringify({ key: "sk-ant-old", model: "claude-sonnet-5-5" }))
+    expect(loadAi()).toEqual({ key: "", model: "gemini-3.5-flash" })
+    localStorage.removeItem(AI_KEY)
+  })
+})
+
 describe("scanFood", () => {
   afterEach(() => vi.unstubAllGlobals())
   const photo = { data: "AAAA", mediaType: "image/jpeg" }
-  const ai = { key: "test-key", model: "claude-haiku-5-5" }
+  const ai = { key: "test-key", model: "gemini-3.5-flash" }
+  const ok = (json: unknown) =>
+    new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(json) }] } }] }), { status: 200 })
 
   it("needs a key", async () => {
     await expect(scanFood(photo, "", { key: "", model: "x" })).rejects.toBeInstanceOf(ScanError)
   })
 
-  it("sends the photo and reads the tool result", async () => {
+  it("sends the photo to Gemini and reads the JSON", async () => {
     const fetchMock = vi.fn(async () =>
-      new Response(JSON.stringify({ content: [{ type: "tool_use", name: "report_food", input: { items: [{ name: "Rice", kcal: 260, protein: 5, carbs: 57, fat: 1, portion: "1 cup", grams: 200, confidence: "medium" }], note: "" } }] }), { status: 200 }),
+      ok({ items: [{ name: "Rice", kcal: 260, protein: 5, carbs: 57, fat: 1, portion: "1 cup", grams: 200, confidence: "medium" }], note: "" }),
     )
     vi.stubGlobal("fetch", fetchMock)
     const r = await scanFood(photo, "200 g cooked", ai)
     expect(r.items[0]).toMatchObject({ name: "Rice", kcal: 260 })
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
-    expect(url).toBe("https://api.anthropic.com/v1/messages")
+    expect(url).toBe("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent")
+    expect((init.headers as Record<string, string>)["x-goog-api-key"]).toBe("test-key")
     const body = JSON.parse(String(init.body))
-    expect(body.model).toBe("claude-haiku-5-5")
-    expect(body.tool_choice).toEqual({ type: "tool", name: "report_food" })
-    expect(body.messages[0].content[0].type).toBe("image")
-    expect(body.messages[0].content[1].text).toMatch(/200 g cooked/)
+    expect(body.generationConfig.responseMimeType).toBe("application/json")
+    expect(body.contents[0].parts[0].inlineData.mimeType).toBe("image/jpeg")
+    expect(body.contents[0].parts[1].text).toMatch(/200 g cooked/)
   })
 
-  it("explains a rejected key", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 401 })))
+  it("explains a rejected key and the free limit", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: { message: "API key not valid. Please pass a valid API key." } }), { status: 400 })))
     await expect(scanFood(photo, "", ai)).rejects.toThrow(/rejected/)
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 429 })))
+    await expect(scanFood(photo, "", ai)).rejects.toThrow(/free limit/)
   })
 })

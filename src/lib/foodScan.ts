@@ -1,16 +1,17 @@
 /**
  * AI food photo scan.
  *
- * The photo is shrunk on the phone, then sent straight from the browser to the Anthropic API with
- * the owner's own API key. The key is kept in this browser's localStorage only (never in the
- * profile or day logs), and photos are not stored.
+ * The photo is shrunk on the phone, then sent straight from the browser to Google's Gemini API
+ * with the owner's own API key (free tier from Google AI Studio). The key is kept in this
+ * browser's localStorage only (never in the profile or day logs), and photos are not stored.
  */
 
 export const AI_KEY = "liftfuel:ai"
 
 export const SCAN_MODELS = [
-  { id: "claude-sonnet-5-5", label: "Sonnet 5.5 (more accurate)" },
-  { id: "claude-haiku-5-5", label: "Haiku 5.5 (faster, cheaper)" },
+  { id: "gemini-3.5-flash", label: "Gemini 3.5 Flash (recommended)" },
+  { id: "gemini-3.1-flash-lite", label: "Gemini 3.1 Flash-Lite (faster, higher free limits)" },
+  { id: "gemini-flash-latest", label: "Newest Gemini Flash (auto-updates)" },
 ] as const
 
 export interface AiSettings {
@@ -23,7 +24,10 @@ export function loadAi(): AiSettings {
     const raw = localStorage.getItem(AI_KEY)
     if (raw) {
       const o = JSON.parse(raw) as Partial<AiSettings>
-      return { key: o.key ?? "", model: o.model || SCAN_MODELS[0].id }
+      const known = SCAN_MODELS.some((m) => m.id === o.model)
+      // Keys and models from the old Anthropic version don't work with Gemini.
+      const key = o.key && !o.key.startsWith("sk-ant-") ? o.key : ""
+      return { key, model: known ? o.model! : SCAN_MODELS[0].id }
     }
   } catch {
     /* ignore */
@@ -88,35 +92,34 @@ Rules:
 - Round calories to the nearest 5 and macros to whole grams. Keep kcal roughly consistent with 4*protein + 4*carbs + 9*fat.
 - Set confidence to "low" when the portion or food is hard to judge.
 - If there is no food in the photo, return an empty items list and explain in the note.
-Always answer by calling the report_food tool.`
+Answer only with JSON that matches the response schema.`
 
-const TOOL = {
-  name: "report_food",
-  description: "Report the foods seen in the photo with estimated portions, calories and macros.",
-  input_schema: {
-    type: "object",
-    properties: {
+/** Gemini response schema (OpenAPI subset). */
+export const SCAN_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    items: {
+      type: "ARRAY",
       items: {
-        type: "array",
-        items: {
-          type: "object",
-          properties: {
-            name: { type: "string", description: "Short food name, e.g. 'Grilled chicken breast'" },
-            portion: { type: "string", description: "Estimated serving in plain words, e.g. 'about 150 g, palm-sized'" },
-            grams: { type: "number", description: "Estimated weight in grams (or ml for drinks)" },
-            kcal: { type: "number" },
-            protein: { type: "number", description: "grams" },
-            carbs: { type: "number", description: "grams" },
-            fat: { type: "number", description: "grams" },
-            confidence: { type: "string", enum: ["low", "medium", "high"] },
-          },
-          required: ["name", "portion", "grams", "kcal", "protein", "carbs", "fat", "confidence"],
+        type: "OBJECT",
+        properties: {
+          name: { type: "STRING", description: "Short food name, e.g. 'Grilled chicken breast'" },
+          portion: { type: "STRING", description: "Estimated serving in plain words, e.g. 'about 150 g, palm-sized'" },
+          grams: { type: "NUMBER", description: "Estimated weight in grams (or ml for drinks)" },
+          kcal: { type: "NUMBER" },
+          protein: { type: "NUMBER", description: "grams" },
+          carbs: { type: "NUMBER", description: "grams" },
+          fat: { type: "NUMBER", description: "grams" },
+          confidence: { type: "STRING", enum: ["low", "medium", "high"] },
         },
+        required: ["name", "portion", "grams", "kcal", "protein", "carbs", "fat", "confidence"],
+        propertyOrdering: ["name", "portion", "grams", "kcal", "protein", "carbs", "fat", "confidence"],
       },
-      note: { type: "string", description: "One short sentence: anything the user should double-check." },
     },
-    required: ["items", "note"],
+    note: { type: "STRING", description: "One short sentence: anything the user should double-check." },
   },
+  required: ["items", "note"],
+  propertyOrdering: ["items", "note"],
 } as const
 
 const num = (v: unknown, cap: number): number => {
@@ -124,7 +127,7 @@ const num = (v: unknown, cap: number): number => {
   return isFinite(x) ? Math.min(cap, Math.max(0, Math.round(x))) : 0
 }
 
-/** Validates the tool input from the API into clean scan items. */
+/** Validates the AI's JSON into clean scan items. */
 export function parseScan(input: unknown): ScanResult {
   const o = (input ?? {}) as { items?: unknown; note?: unknown }
   const raw = Array.isArray(o.items) ? o.items : []
@@ -149,43 +152,38 @@ export function parseScan(input: unknown): ScanResult {
   return { items, note: String(o.note ?? "").trim().slice(0, 300) }
 }
 
-/** Sends the photo to Claude and returns the estimated foods. */
+export const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models"
+
+/** Sends the photo to Gemini and returns the estimated foods. */
 export async function scanFood(
   photo: { data: string; mediaType: string },
   userNote: string,
   ai: AiSettings,
   signal?: AbortSignal,
 ): Promise<ScanResult> {
-  if (!ai.key) throw new ScanError("Add your Anthropic API key under Goals → AI food scan first.")
+  if (!ai.key) throw new ScanError("Add your Google AI Studio API key under Goals → AI food scan first.")
   const text = userNote.trim()
     ? `Estimate this meal. My note: ${userNote.trim().slice(0, 300)}`
     : "Estimate this meal."
   let res: Response
   try {
-    res = await fetch("https://api.anthropic.com/v1/messages", {
+    res = await fetch(`${GEMINI_URL}/${encodeURIComponent(ai.model)}:generateContent`, {
       method: "POST",
       signal,
-      headers: {
-        "content-type": "application/json",
-        "x-api-key": ai.key,
-        "anthropic-version": "2023-06-01",
-        "anthropic-dangerous-direct-browser-access": "true",
-      },
+      headers: { "content-type": "application/json", "x-goog-api-key": ai.key },
       body: JSON.stringify({
-        model: ai.model,
-        max_tokens: 1500,
-        system: SCAN_PROMPT,
-        tools: [TOOL],
-        tool_choice: { type: "tool", name: TOOL.name },
-        messages: [
+        systemInstruction: { parts: [{ text: SCAN_PROMPT }] },
+        contents: [
           {
             role: "user",
-            content: [
-              { type: "image", source: { type: "base64", media_type: photo.mediaType, data: photo.data } },
-              { type: "text", text },
-            ],
+            parts: [{ inlineData: { mimeType: photo.mediaType, data: photo.data } }, { text }],
           },
         ],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: SCAN_SCHEMA,
+          temperature: 0.2,
+        },
       }),
     })
   } catch (e) {
@@ -200,16 +198,46 @@ export async function scanFood(
     } catch {
       /* no body */
     }
-    if (res.status === 401) throw new ScanError("Your API key was rejected. Check it under Goals → AI food scan.")
-    if (res.status === 429) throw new ScanError("Too many scans at once, or your API credit has run out. Wait a minute and try again.")
-    if (res.status === 400 && /credit/i.test(msg)) throw new ScanError("Your Anthropic account is out of API credit.")
+    if (/api key not valid|API_KEY_INVALID/i.test(msg) || res.status === 401 || res.status === 403)
+      throw new ScanError("Your Google API key was rejected. Check it under Goals → AI food scan.")
+    if (res.status === 429)
+      throw new ScanError("You've hit Gemini's free limit for now. Wait a minute (or until tomorrow for the daily cap), or switch to Flash-Lite in Goals.")
+    if (res.status === 404)
+      throw new ScanError("That Gemini model isn't available to your key. Pick another model under Goals → AI food scan.")
+    if (res.status >= 500)
+      throw new ScanError("Gemini is busy right now. Try again in a moment.")
     throw new ScanError(`The AI couldn't read this photo (${res.status}). ${msg}`.trim())
   }
 
-  const body = (await res.json()) as { content?: { type: string; name?: string; input?: unknown }[] }
-  const use = body.content?.find((b) => b.type === "tool_use" && b.name === TOOL.name)
-  if (!use) throw new ScanError("The AI didn't return an estimate. Try another photo.")
-  return parseScan(use.input)
+  const body = (await res.json()) as {
+    candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] }; finishReason?: string }[]
+    promptFeedback?: { blockReason?: string }
+  }
+  if (body.promptFeedback?.blockReason) throw new ScanError("Gemini declined to read this photo. Try another one.")
+  const out = (body.candidates?.[0]?.content?.parts ?? [])
+    .filter((p) => !p.thought && p.text)
+    .map((p) => p.text)
+    .join("")
+  if (!out) throw new ScanError("The AI didn't return an estimate. Try another photo.")
+  return parseScan(parseJson(out))
+}
+
+/** Parses JSON, tolerating code fences or stray text around it. */
+export function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    const a = text.indexOf("{")
+    const b = text.lastIndexOf("}")
+    if (a >= 0 && b > a) {
+      try {
+        return JSON.parse(text.slice(a, b + 1))
+      } catch {
+        /* fall through */
+      }
+    }
+    throw new ScanError("The AI's answer was garbled. Try again.")
+  }
 }
 
 /** Totals for scan items, each multiplied by its portion factor. */

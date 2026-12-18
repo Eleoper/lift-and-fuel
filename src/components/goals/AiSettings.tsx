@@ -31,9 +31,10 @@ export function AiSettings() {
     <form className="box" onSubmit={handleSubmit} autoComplete="off">
       <h2>AI food scan</h2>
       <p className="note">
-        Photo scans use your own Anthropic API key, billed per scan to that account (separate from a
-        Claude subscription). Create one at console.anthropic.com → API keys. The key stays in this
-        browser on this device only; it isn't in your logs or exports, and photos aren't saved.
+        Photo scans use Google's Gemini API, which has a free tier. Get a key at aistudio.google.com →
+        Get API key (no billing needed). On the free tier Google may use your photos to improve its
+        products, so don't scan anything private. The key stays in this browser on this device only;
+        it isn't in your logs or exports, and the app doesn't save photos.
       </p>
       <div className="row">
         <div className="field" style={{ flex: "1 1 220px" }}>
@@ -42,7 +43,7 @@ export function AiSettings() {
             id="ai-key"
             type="password"
             value={key}
-            placeholder={saved.key ? "Paste a new key to replace it" : "sk-ant-…"}
+            placeholder={saved.key ? "Paste a new key to replace it" : "AIza…"}
             onChange={(e) => setKey(e.target.value)}
           />
         </div>
